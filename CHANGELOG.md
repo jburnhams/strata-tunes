@@ -14,6 +14,7 @@ Jonathan asked for the app to join uploaded tracks into one seamless mix: analys
 - `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
 - `web/src/screens/MixesScreen.tsx`, `MixScreen.tsx`: **new**; Greetings and Log screens removed. `SettingsScreen.tsx`, `SystemScreen.tsx`, `Layout.tsx`, `NotFoundScreen.tsx`, `routes.tsx`, `mocks/`, `api.ts`, `stories/`, `strata-visual.config.ts`: for the new flow. strata-react stays at 1.3.3; two gaps are worked around in the code with comments (typed writes ask for a `json`, no raw-body write), both fixed in 2.x.
 - Tests: Python 21 unit tests at 98% and 5 integration tests, on real files, real ffmpeg and a real database (strata-models is the plugin's fake); web 49 tests at 100% on every measure; 74 visual baselines rewritten (every screen changed; the greetings and log baselines are deleted).
+- `.github/workflows/unit.yml`, `integration.yml`: install ffmpeg on each OS before the Python tests (the mix tests run the real render).
 - `README.md`, `AGENTS.md`, `docs/overview.md`, `docs/deploying.md`, `deploy/app.service`: describe the mixer, ffmpeg and strata-models as run-time needs, and the shared Postgres setup.
 - Not yet checked on real tracks: the mix quality on music (tests use tones and the fake analysis).
 
