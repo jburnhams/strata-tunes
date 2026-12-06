@@ -4,6 +4,7 @@ Functions take the caller's `Session` and commit their own writes, so they read 
 parts (asking strata-models what is in a track; ffmpeg joining them) are queue jobs (`app.jobs`), started by `add_track` and `render`,
 so a restart or a failure does not lose an upload. The mixing itself, and what "ordered for mixing" means, is `strata_python.mix`."""
 
+import contextlib
 import datetime
 import os
 import re
@@ -220,19 +221,29 @@ def remove_track(db: Session, track_id: int) -> TrackOut:
     if t is None:
         raise KeyError(f"There is no track {track_id}.")
     out = TrackOut.of(t)
-    if os.path.isfile(t.path):
-        os.unlink(t.path)
-    mix_id = t.mix_id
+    mix_id, path = t.mix_id, t.path
+    _editable(_mix(db, mix_id))
     db.delete(t)
     db.flush()
     for i, rest in enumerate(tracks_of(db, mix_id)):
         rest.position = i
     db.commit()
+    # After the commit, so a failed commit leaves the file the row still names; a file that cannot be removed is only disk left behind.
+    if os.path.isfile(path):
+        with contextlib.suppress(OSError):
+            os.unlink(path)
     return out
+
+
+def _editable(m: Mix) -> None:
+    """Tracks and their order change only while the mix is being put together: a render reads both, and a finished one shows them."""
+    if m.state in ("rendering", "done"):
+        raise MixingError("This mix is being made or has been made. Start a new mix to change its tracks.")
 
 
 def set_order(db: Session, mix_id: int, track_ids: list[int]) -> MixOut:
     """Put the tracks in this order (every track of the mix, once)."""
+    _editable(_mix(db, mix_id))
     tracks = {t.id: t for t in tracks_of(db, mix_id)}
     if sorted(track_ids) != sorted(tracks):
         raise MixingError("Give every track of the mix exactly once.")
@@ -264,6 +275,16 @@ def render(db: Session, queue: Queue, mix_id: int) -> MixSummary:
     db.commit()
     queue.enqueue("render", {"mix": mix_id}, domain=f"mix:{mix_id}", resources=["render"], timeout_s=3600)
     return summary(db, m)
+
+
+def recover(db: Session, queue: Queue) -> None:
+    """Queue again the work that was promised but never queued. A state is committed first and the job added after it (they are
+    separate databases connections), so a stop between the two leaves a track `analysing` or a mix `rendering` with no job. `dedupe`
+    makes this safe to run at every start: work already queued or running is not added twice."""
+    for t in db.scalars(select(Track).where(Track.state == "analysing")):
+        queue.enqueue("analyse", {"track": t.id}, domain=f"mix:{t.mix_id}", resources=["analysis"], dedupe=True)
+    for m in db.scalars(select(Mix).where(Mix.state == "rendering")):
+        queue.enqueue("render", {"mix": m.id}, domain=f"mix:{m.id}", resources=["render"], timeout_s=3600, dedupe=True)
 
 
 def delete(db: Session, mix_id: int) -> Deleted:

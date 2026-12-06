@@ -126,7 +126,7 @@ function MixBody({ mix, poll }: { mix: MixOut; poll: () => void }) {
 
   const rows = mix.track_list.filter(t => !undoable.isRemoved(String(t.id)))
   const ready = rows.filter(t => t.state === 'ready').length
-  const canMix = ready >= 2 && ready === rows.length && !locked
+  const canMix = ready >= 2 && ready === rows.length && !locked && intake.pending === 0 // a file still arriving would be left out (and refused)
 
   const order = useAsyncAction(async () => {
     await api.post('/api/mixes/{mix_id}/order/auto', { path: { mix_id: mix.id }, ...noBody })

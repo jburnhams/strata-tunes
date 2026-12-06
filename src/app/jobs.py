@@ -53,7 +53,25 @@ def _fail(track_id: int, message: str) -> None:
 
 
 def render(job: Job) -> dict[str, Any]:
+    """Plan and render one mix. Any failure, not only a refused plan or ffmpeg, leaves the mix `failed` with its reason (never stuck in
+    `rendering`, which refuses a new attempt); the exception still goes on so the queue retries."""
     mix_id = int(job.options["mix"])
+    try:
+        return _render(mix_id)
+    except Exception as e:
+        _fail_mix(mix_id, str(e) or type(e).__name__)
+        raise
+
+
+def _fail_mix(mix_id: int, message: str) -> None:
+    with Session(ENGINE[0]) as db:
+        m = db.get(Mix, mix_id)
+        if m is not None:
+            m.state, m.error = "failed", message
+            db.commit()
+
+
+def _render(mix_id: int) -> dict[str, Any]:
     with Session(ENGINE[0]) as db:
         m = db.get(Mix, mix_id)
         if m is None:
@@ -62,20 +80,10 @@ def render(job: Job) -> dict[str, Any]:
         opts = mixes.options()
         paths = [t.path for t in ready]
     out = os.path.join(mixes.folder(mix_id), "mix.flac")
-    try:
-        if plan is None:
-            raise MixError("At least two analysed tracks are needed to make a mix.")
-        render_mix(
-            plan, paths, out, options=opts, progress=lambda s: report_progress(s, plan.duration, "Joining tracks")
-        )
-        seconds = media.duration(out)
-    except (MixError, media.MediaError) as e:
-        with Session(ENGINE[0]) as db:
-            m = db.get(Mix, mix_id)
-            if m is not None:
-                m.state, m.error = "failed", str(e)
-                db.commit()
-        raise
+    if plan is None:
+        raise MixError("At least two analysed tracks are needed to make a mix.")
+    render_mix(plan, paths, out, options=opts, progress=lambda s: report_progress(s, plan.duration, "Joining tracks"))
+    seconds = media.duration(out)
     with Session(ENGINE[0]) as db:
         m = db.get(Mix, mix_id)
         if m is not None:

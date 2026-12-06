@@ -9,6 +9,7 @@ The Python and web layout, test setup and CI come from [python-app-template](htt
 ```bash
 uv sync                                   # creates .venv from uv.lock (install uv: https://docs.astral.sh/uv/)
 uv run app doctor                         # check the environment (ffmpeg and ffprobe must be installed)
+(cd web && npm ci && npm run build)       # the web app, built into the server's static folder (Node 26, .nvmrc)
 uv run app serve                          # the app on http://127.0.0.1:8360/
 ```
 

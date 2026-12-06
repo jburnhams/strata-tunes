@@ -200,7 +200,7 @@ def test_the_api_end_to_end(client: TestClient, service: FakeModels, tmp_path: P
     assert client.get(f"/api/tracks/{first}/audio").status_code == 200
     assert client.get("/api/system").json()["tracks"] == 2
     assert client.get("/api/jobs/counts").status_code == 200
-    assert client.delete(f"/api/tracks/{first}").json()["id"] == first
+    assert client.delete(f"/api/tracks/{first}").status_code == 400  # a made mix keeps its tracks
     assert client.delete(f"/api/mixes/{mix['id']}").json() == {"deleted": mix["id"]}
     assert client.get(f"/api/mixes/{mix['id']}/audio").status_code == 404
 
@@ -256,7 +256,10 @@ def test_jobs_for_rows_that_are_gone_are_skipped(db_session, queue: Queue, servi
     queue.step(jobs.HANDLERS)
     queue.step(jobs.HANDLERS)
     mixes.render(db_session, queue, again.id)
-    mixes.remove_track(db_session, first.id)  # one track left by the time the render runs
+    db_session.delete(
+        db_session.get(mixes.Track, first.id)
+    )  # one track left by the time the render runs (the API refuses this edit)
+    db_session.commit()
     queue.step(jobs.HANDLERS)
     db_session.expire_all()
     assert mixes.detail(db_session, again.id).state == "failed"
@@ -270,3 +273,58 @@ def test_the_cli_session_opens_the_migrated_database(db_env: str):
 
     with db.session() as s:
         assert s.execute(text("select count(*) from mixes")).scalar() == 0
+
+
+def test_tracks_and_order_are_fixed_while_a_mix_is_being_made(
+    db_session, queue: Queue, service: FakeModels, tmp_path: Path
+):
+    mix = mixes.create(db_session)
+    ids = [upload(db_session, queue, mix.id, tmp_path, n).id for n in ("mid.wav", "fast.wav")]
+    queue.step(jobs.HANDLERS)
+    queue.step(jobs.HANDLERS)
+    mixes.render(db_session, queue, mix.id)
+    with pytest.raises(mixes.MixingError, match="being made"):
+        mixes.remove_track(db_session, ids[0])
+    with pytest.raises(mixes.MixingError, match="being made"):
+        mixes.set_order(db_session, mix.id, ids[::-1])
+    assert Path(mixes.tracks_of(db_session, mix.id)[0].path).exists()  # the render's input is untouched
+
+
+def test_recover_queues_work_that_was_promised_but_not_queued_and_only_once(
+    db_session, queue: Queue, service: FakeModels, tmp_path: Path
+):
+    mix = mixes.create(db_session)
+    for n in ("mid.wav", "fast.wav"):
+        upload(db_session, queue, mix.id, tmp_path, n)
+    queue.step(jobs.HANDLERS)
+    queue.step(jobs.HANDLERS)
+    mixes.render(db_session, queue, mix.id)
+    queue.step(jobs.HANDLERS)  # rendered
+    lost = mixes.create(db_session)
+    t = upload(db_session, queue, lost.id, tmp_path, "slow.wav")
+    queue.step(jobs.HANDLERS)  # analysed; now pretend the stop came between the state and the job
+    row = db_session.get(mixes.Track, t.id)
+    assert row is not None
+    row.state = "analysing"
+    db_session.commit()
+    mixes.recover(db_session, queue)
+    mixes.recover(db_session, queue)  # a second start adds nothing
+    queue.step(jobs.HANDLERS)
+    db_session.expire_all()
+    assert mixes.detail(db_session, lost.id).track_list[0].state == "ready"
+
+
+def test_a_render_that_dies_unexpectedly_still_leaves_the_mix_failed(
+    db_session, queue: Queue, service: FakeModels, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    mix = mixes.create(db_session)
+    for n in ("mid.wav", "fast.wav"):
+        upload(db_session, queue, mix.id, tmp_path, n)
+    queue.step(jobs.HANDLERS)
+    queue.step(jobs.HANDLERS)
+    mixes.render(db_session, queue, mix.id)
+    monkeypatch.setattr(jobs.media, "duration", lambda p: (_ for _ in ()).throw(RuntimeError("disk went away")))
+    queue.step(jobs.HANDLERS)
+    db_session.expire_all()
+    d = mixes.detail(db_session, mix.id)
+    assert (d.state, d.error) == ("failed", "disk went away")

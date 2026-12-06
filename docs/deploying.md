@@ -2,7 +2,7 @@
 
 The app is one process: `uv run app serve` (FastAPI plus the built React app). Run it however you run long-lived services; [deploy/app.service](../deploy/app.service) is a systemd user-unit example.
 
-Besides the process itself, this app needs `ffmpeg` and `ffprobe` on the service's PATH and a strata-models service it can reach (`STRATA_MODELS_URL`, default as in strata-python's README) with the `music-analysis` role installed (`setup_worker_venv.sh music-beat-this` there for the learned beat tracker; the default `music-classic` needs only numpy and ffmpeg). Uploads and mixes are files under the app home, so give it a disk with room for them.
+The app sends strata-models the absolute path of each uploaded track, not the file, so strata-models must run on the same machine (or see the app home at the same path). Besides the process itself, this app needs `ffmpeg` and `ffprobe` on the service's PATH and a strata-models service it can reach (`STRATA_MODELS_URL`, default as in strata-python's README) with the `music-analysis` role installed (`setup_worker_venv.sh music-beat-this` there for the learned beat tracker; the default `music-classic` needs only numpy and ffmpeg). Uploads and mixes are files under the app home, so give it a disk with room for them.
 
 1. Build the web app once per checkout: `cd web && npm ci && npm run build` (writes into `src/app/server/static/`).
 2. `uv sync --locked --no-dev` installs the runtime dependencies only.

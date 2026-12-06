@@ -16,6 +16,7 @@ Jonathan asked for the app to join uploaded tracks into one seamless mix: analys
 - Tests: Python 21 unit tests at 98% and 5 integration tests, on real files, real ffmpeg and a real database (strata-models is the plugin's fake); web 49 tests at 100% on every measure; 74 visual baselines rewritten (every screen changed; the greetings and log baselines are deleted).
 - `.github/workflows/unit.yml`, `integration.yml`: install ffmpeg on each OS before the Python tests (the mix tests run the real render).
 - `README.md`, `AGENTS.md`, `docs/overview.md`, `docs/deploying.md`, `deploy/app.service`: describe the mixer, ffmpeg and strata-models as run-time needs, and the shared Postgres setup.
+- Review fixes: tracks and their order are refused while a mix is being made or made; a track's file is deleted after the row's commit; a render failing for any reason leaves the mix `failed`; the worker starts with the service and re-queues analysis or a render promised but never queued (`mixes.recover`, deduped); the upload's probe runs in a thread; "Make the mix" waits for uploads in flight; the fallback page and quick start build the web app; deploy notes say strata-models must see the same paths.
 - Not yet checked on real tracks: the mix quality on music (tests use tones and the fake analysis).
 
 ## 2026-11-26

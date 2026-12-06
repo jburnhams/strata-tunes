@@ -24,6 +24,7 @@ from collections.abc import AsyncGenerator, Sequence
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -73,6 +74,10 @@ def create_app() -> FastAPI:
     async def lifespan(a: Any) -> AsyncGenerator[Any]:
         try:
             async with inner(a) as state:
+                # The worker starts with the service, not with the first request that happens to need it, so work queued before a restart
+                # (and any promised but never queued) resumes at once.
+                with Session(records.engine()) as s:
+                    mixes.recover(s, the_queue())
                 yield state
         finally:
             for w in worker:
@@ -141,7 +146,8 @@ def create_app() -> FastAPI:
         if size == 0:
             os.unlink(target)
             raise mixes.MixingError("That file is empty.")
-        return mixes.add_track(s, the_queue(), mix_id, filename, target)
+        # ffprobe and the database write block, so they run in a thread; the event loop keeps serving other requests.
+        return await run_in_threadpool(mixes.add_track, s, the_queue(), mix_id, filename, target)
 
     @app.put("/api/mixes/{mix_id}/order")
     def put_order(mix_id: int, b: OrderIn, s: DbSession) -> mixes.MixOut:
