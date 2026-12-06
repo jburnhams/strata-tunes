@@ -133,6 +133,7 @@ function MixBody({ mix, poll }: { mix: MixOut; poll: () => void }) {
     await refresh()
   })
   const make = useAsyncAction(async () => {
+    await undoable.flush() // a removal still in its Undo window is made real first, so the render sees the tracks the person sees
     await api.post('/api/mixes/{mix_id}/render', { path: { mix_id: mix.id }, ...noBody })
     await refresh()
     poll()
