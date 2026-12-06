@@ -4,6 +4,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-06
 
+**Records go in schema `tunes`, not `app`**
+The shared Postgres holds one schema per app, and the template's name `app` would have been the schema's name there. `src/app/strata-db.toml` now says `schema = "tunes"` (create it with `strata-db new-app tunes`); the Python package and console script stay `app`. `docs/deploying.md` says so.
+
 **strata-tunes: an auto-DJ mixer (branch `claude/project-thread-65hs9i`)**
 Jonathan asked for the app to join uploaded tracks into one seamless mix: analyse tempo and loudness, order the tracks for easy mixing, render with no silences, with strata-models doing the ML and shared code in strata-python and strata-react; then for a basic form deployed on omarchy against the existing shared Postgres. The shared parts are strata-python#142 (`strata_python.mix`, `clients.models.music_analysis`, a `music-analysis` fake) and strata-models#252 (the `music-analysis` role, with `music-classic` and the learned `music-beat-this`). Correction: the template's greetings sample is gone.
 

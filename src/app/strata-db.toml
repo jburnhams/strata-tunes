@@ -1,3 +1,4 @@
 app = "app"
+schema = "tunes"
 models = "app.models:Base"
 migrations = "migrations"
