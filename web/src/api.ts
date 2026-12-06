@@ -1,26 +1,24 @@
 // The server's endpoints, typed from the server itself. `./app openapi` writes web/openapi.json from the
 // FastAPI routes, and `npm run api-types` (strata-react's strata-api-types) turns it into
 // api.generated.ts, which is committed and never edited: a route or model change on the Python side
-// shows up here as a type error, and CI fails a stale file on both sides (`app openapi --check`,
-// `npm run api-types:check`).
+// shows up here as a type error, and CI fails a stale file on both sides.
 //
-// Reads go through useLoad / useInfiniteLoad and writes through useAsyncAction; both call `api`, a
-// createTypedApi over the generated paths, so the path, its {params}, the query, the JSON body and the
-// answer are all checked. It puts the app's base before every path (the server gives every page a
-// relative <base> back to its root, so the app works behind a reverse proxy at /<prefix>/), and a
+// Reads go through useLoad / useJob and writes through useAsyncAction; both call `api`, a
+// createTypedApi over the generated paths. It puts the app's base before every path (the server gives
+// every page a relative <base> back to its root, so the app works behind a reverse proxy), and a
 // non-2xx answer throws HttpError with the server's own sentence (`detail`) as its `reason`.
 import { createTypedApi } from 'strata-react'
 import type { paths, Schema } from './api.generated'
 
 export type Settings = Schema<'AppSettings'>
-export type Style = Settings['style']
-export type Greeting = Schema<'Greeting'>
-export type Sent = Schema<'Sent'>
-export type SentPage = Schema<'Page_Sent_'>
+export type MixSummary = Schema<'MixSummary'>
+export type MixOut = Schema<'MixOut'>
+export type TrackOut = Schema<'TrackOut'>
+export type Handover = Schema<'HandoverOut'>
 export type Folder = Schema<'Folder'>
 /** `GET /api/system`: strata-python's SystemInfo plus this app's own numbers (src/app/system.py AppNumbers),
  *  merged into one schema by `add_system`, so nothing here is written by hand. */
-export type SystemStatus = Schema<'PythonAppTemplateSystemInfo'>
+export type SystemStatus = Schema<'StrataTunesSystemInfo'>
 
 export const api = createTypedApi<paths>()
 
@@ -28,23 +26,26 @@ export const api = createTypedApi<paths>()
 export const keys = {
   system: ['system'],
   settings: ['settings'],
-  messages: ['messages'],
-  log: ['messages', 'log'],
+  mixes: ['mixes'],
+  mix: (id: number) => ['mixes', id],
 } as const
 
-/** The styles in the order the settings form offers them, each with what it does. */
-export const styles: { value: Style; label: string; example: string }[] = [
-  { value: 'excited', label: 'Excited', example: 'Hello, Ada!' },
-  { value: 'calm', label: 'Calm', example: 'Hello, Ada.' },
-]
+/** The kinds of file the picker offers and the drop zone takes (the server reads anything ffmpeg can). */
+export const audioAccept = ['audio/*', '.mp3', '.wav', '.flac', '.m4a', '.aac', '.ogg', '.opus', '.aiff', '.wma'] as const
 
-/** The server's own limits (src/app/greet.py), checked here too so a person sees the reason before
- *  sending. The server refuses with the same sentence, which reaches the field as the error's reason. */
-export const limits = { name: 120, greeting: 60 } as const
+/** Whether a mix is still being worked on: a track is being analysed or the mix is being joined. */
+export function isBusy(mix: MixOut): boolean {
+  return mix.state === 'rendering' || mix.track_list.some(t => t.state === 'analysing')
+}
 
-/** What is wrong with a greeting's name or word, in the server's words, or undefined when it can be sent. */
-export function greetingProblem(field: 'name' | 'greeting', value: string): string | undefined {
-  const max = limits[field]
-  const length = value.trim().length
-  return length > max ? `Use at most ${max} characters for the ${field}; this is ${length}.` : undefined
+/** Bar-lined "m:ss" for a length in seconds. */
+export const mixSettingsProblem = {
+  bars: (v: string): string | undefined => {
+    const n = Number(v)
+    return Number.isInteger(n) && n >= 2 && n <= 32 ? undefined : 'Use a whole number of bars from 2 to 32.'
+  },
+  lufs: (v: string): string | undefined => {
+    const n = Number(v)
+    return Number.isFinite(n) && v.trim() !== '' && n >= -30 && n <= -5 ? undefined : 'Use a loudness from -30 to -5 LUFS.'
+  },
 }

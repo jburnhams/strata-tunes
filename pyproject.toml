@@ -12,12 +12,17 @@ dependencies = [
     # The shared server code (settings, web serving, CLI commands, contracts, the database, the test plugin and the gate).
     # It brings FastAPI, uvicorn and pydantic at the versions it was tested with; [db] adds SQLAlchemy, Alembic and psycopg.
     # While 0.x a minor release may break, so cap below the next minor; dependabot moves the lock inside the range.
-    "strata-python[db]>=0.2.7,<0.3",
+    "strata-python[db]>=0.5.3,<0.6",
     "tzdata; sys_platform == 'win32'",   # IANA timezone database, needed on Windows for zoneinfo
 ]
 
 [project.scripts]
 app = "app.cli:main"
+
+[tool.uv.sources]
+# strata_python.mix and clients.models.music_analysis are in strata-python PR 142, not released yet: remove this block (and bump the floor
+# above to the release that has them) once it is.
+strata-python = { git = "https://github.com/jburnhams/strata-python", branch = "claude/project-thread-65hs9i" }
 
 [dependency-groups]
 dev = [

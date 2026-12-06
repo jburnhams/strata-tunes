@@ -57,7 +57,7 @@ export function describeDisk(s: SystemStatus, answering = true): string {
   if (!answering) return `The server is not answering. When last read, the data disk was ${format.percent(share)} full, with ${left}.`
   if (!crossed) return `Everything is running. The data disk is ${format.percent(share)} full, with ${left}.`
   return crossed.tone === 'danger'
-    ? `The data disk is ${format.percent(share)} full, with ${left}. Free space before greetings stop saving.`
+    ? `The data disk is ${format.percent(share)} full, with ${left}. Free space before uploads stop saving.`
     : `The data disk is ${format.percent(share)} full, with ${left}. Nothing needs doing yet.`
 }
 
@@ -159,8 +159,11 @@ export function SystemScreen() {
                     <span className="tabular-nums">{s.python}</span>
                   </Fact>
                   <Fact term="Platform">{s.platform}</Fact>
-                  <Fact term="Greetings kept">
-                    <span className="tabular-nums">{format.integer(s.greetings)}</span>
+                  <Fact term="Mixes kept">
+                    <span className="tabular-nums">{format.integer(s.mixes)}</span>
+                    <span className="ml-2 tabular-nums">
+                      {format.count(s.tracks, 'track')}, {format.bytes(s.home_bytes)}
+                    </span>
                   </Fact>
                 </dl>
               </section>
@@ -173,7 +176,7 @@ export function SystemScreen() {
                   <LinkCard
                     to="/settings"
                     title="Settings"
-                    description="Change the default greeting and how greetings end, or choose light or dark."
+                    description="Change how long hand-overs are and how loud the mix is, or choose light or dark."
                   />
                   <LinkCard
                     href={api.url('/api/docs')}
