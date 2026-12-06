@@ -9,7 +9,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import {
   AsyncButton,
-  ChoiceGroup,
   ColorSchemeChoice,
   DataView,
   EmptyState,
@@ -21,7 +20,7 @@ import {
   useAsyncAction,
   useLoad,
 } from 'strata-react'
-import { api, greetingProblem, keys, limits, type Settings, type Style, styles } from '../api'
+import { api, keys, mixSettingsProblem, type Settings } from '../api'
 
 const tabs = [
   { value: 'general', label: 'General' },
@@ -53,7 +52,7 @@ function General() {
   )
 }
 
-/** Mirrors the form: the greeting field with its hint, the two choices, then the button. Heights are
+/** Mirrors the form: two fields with their hints, then the button. Heights are
  *  the controls' own (--control-h), so the skeleton follows the app's density. */
 function FormSkeleton() {
   return (
@@ -63,11 +62,10 @@ function FormSkeleton() {
         <Skeleton className="h-(--control-h) w-full" />
         <Skeleton className="h-4 w-3/4" />
       </div>
-      <div className="grid gap-3">
-        <Skeleton className="h-4 w-40" />
-        {[0, 1].map(i => (
-          <Skeleton key={i} className="h-10 w-2/3" />
-        ))}
+      <div className="grid gap-1.5">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-(--control-h) w-full" />
+        <Skeleton className="h-4 w-3/4" />
       </div>
       <Skeleton className="h-(--control-h) w-32" />
     </div>
@@ -76,20 +74,16 @@ function FormSkeleton() {
 
 export function SettingsForm({ current }: { current: Settings }) {
   const queryClient = useQueryClient()
-  const [greeting, setGreeting] = useState(current.greeting)
-  const [style, setStyle] = useState<Style>(current.style)
+  const [bars, setBars] = useState(current.bars)
+  const [lufs, setLufs] = useState(current.target_lufs)
 
   const save = useAsyncAction(
     async () => {
-      await api.put('/api/settings', { json: { greeting: greeting.trim(), style } })
-      // Everything that reads the settings reads again.
+      await api.put('/api/settings', { json: { bars: bars.trim(), target_lufs: lufs.trim() } })
       await queryClient.invalidateQueries({ queryKey: keys.settings })
+      await queryClient.invalidateQueries({ queryKey: keys.mixes })
     },
-    {
-      validate: () => ({
-        greeting: greeting.trim() ? greetingProblem('greeting', greeting) : 'Enter the word greetings start with, such as Hello.',
-      }),
-    },
+    { validate: () => ({ bars: mixSettingsProblem.bars(bars), target_lufs: mixSettingsProblem.lufs(lufs) }) },
   )
 
   const onSubmit = (e: FormEvent) => {
@@ -100,26 +94,35 @@ export function SettingsForm({ current }: { current: Settings }) {
   return (
     <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-6">
       <Field
-        label="Default greeting"
-        hint={`Used when a greeting is sent without one. Up to ${limits.greeting} characters.`}
-        error={save.fieldErrors.greeting}
+        label="Bars of overlap"
+        hint="How long two tracks play together when their tempos match, 2 to 32 bars. Eight is a club’s usual."
+        error={save.fieldErrors.bars}
       >
         <Input
-          value={greeting}
+          value={bars}
+          inputMode="numeric"
           onChange={e => {
-            setGreeting(e.target.value)
-            save.clearFieldError('greeting')
+            setBars(e.target.value)
+            save.clearFieldError('bars')
           }}
           autoComplete="off"
         />
       </Field>
-      <ChoiceGroup
-        legend="How greetings end"
-        name="style"
-        value={style}
-        onChange={v => setStyle(v as Style)}
-        choices={styles.map(s => ({ value: s.value, label: s.label, detail: `“${s.example}”` }))}
-      />
+      <Field
+        label="Loudness (LUFS)"
+        hint="Every track is brought to this level before mixing, from -30 to -5. -14 is what streaming services play at."
+        error={save.fieldErrors.target_lufs}
+      >
+        <Input
+          value={lufs}
+          inputMode="decimal"
+          onChange={e => {
+            setLufs(e.target.value)
+            save.clearFieldError('target_lufs')
+          }}
+          autoComplete="off"
+        />
+      </Field>
       <div className="flex flex-wrap items-center gap-3">
         <AsyncButton
           type="submit"

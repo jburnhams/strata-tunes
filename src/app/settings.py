@@ -1,36 +1,27 @@
 """User settings: one JSON file, `~/.app/settings.json` (the folder moves with the APP_HOME environment variable).
 
-APP_GREETING and APP_STYLE override the file (handy for tests and one-off runs).
-
-  greeting   the word a greeting starts with when none is given (default: 'Hello').
-  style      how a greeting ends: 'excited' ("Hello, Ada!") or 'calm' ("Hello, Ada."). One of a fixed set, so the API
-             schema types it as an enum and the web app's generated type is that union.
+  bars         how many bars two tracks overlap when their tempos match (default 8).
+  target_lufs  the loudness every track is brought to before mixing, in LUFS (default -14: what streaming services play at).
 
 The file handling, precedence, validation and the `GET`/`PUT /api/settings` routes are
 [strata_python.settings](https://github.com/jburnhams/strata-python); this module only declares the app's settings."""
 
-from typing import Literal
-
-from strata_python.settings import Setting, Settings, non_empty
-
-Style = Literal["excited", "calm"]
-STYLES: tuple[Style, ...] = ("excited", "calm")
-ENDINGS: dict[str, str] = {"excited": "!", "calm": "."}
+from strata_python.settings import Setting, Settings, number_between, whole_between
 
 SETTINGS = Settings(
     "app",
     [
-        Setting("greeting", default="Hello", normalise=non_empty),
-        Setting("style", default="excited", choices=list(STYLES)),
+        Setting("bars", default="8", normalise=whole_between(2, 32)),
+        Setting("target_lufs", default="-14", normalise=number_between(-30, -5)),
     ],
 )
 
 
-def greeting() -> str:
-    """The configured greeting word (e.g. 'Hello')."""
-    return SETTINGS.get("greeting")
+def bars() -> int:
+    """Bars of overlap for a beatmatched hand-over."""
+    return int(SETTINGS.get("bars"))
 
 
-def ending() -> str:
-    """The punctuation the configured style ends a greeting with."""
-    return ENDINGS[SETTINGS.get("style")]  # the setting only ever holds one of STYLES
+def target_lufs() -> float:
+    """The loudness tracks are levelled to."""
+    return float(SETTINGS.get("target_lufs"))

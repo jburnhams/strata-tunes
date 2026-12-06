@@ -2,6 +2,23 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-06
+
+**strata-tunes: an auto-DJ mixer (branch `claude/project-thread-65hs9i`)**
+Jonathan asked for the app to join uploaded tracks into one seamless mix: analyse tempo and loudness, order the tracks for easy mixing, render with no silences, with strata-models doing the ML and shared code in strata-python and strata-react; then for a basic form deployed on omarchy against the existing shared Postgres. The shared parts are strata-python#142 (`strata_python.mix`, `clients.models.music_analysis`, a `music-analysis` fake) and strata-models#252 (the `music-analysis` role, with `music-classic` and the learned `music-beat-this`). Correction: the template's greetings sample is gone.
+
+- `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.5.3,<0.6`, from PyPI (0.5.4 carries the mixer). Package name and `app` console script are unchanged from the template.
+- `src/app/models.py`, `migrations/20261206_ce7dcaed0cfd_mixes_and_tracks.py`: **new** tables `mixes` and `tracks` and the job table; the greetings table and its revision are removed.
+- `src/app/mixes.py`, `src/app/jobs.py`: **new**; `greet.py` removed. Upload, order, plan, render, the typed answers, and the two queued jobs.
+- `src/app/server/app.py`, `settings.py`, `system.py`, `cli.py`: the mix and track routes (upload streams the body to disk, refuses over 1 GB, empty and non-audio files with a sentence), `bars` and `target_lufs` settings, mix and track counts on System, no app commands.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
+- `web/src/screens/MixesScreen.tsx`, `MixScreen.tsx`: **new**; Greetings and Log screens removed. `SettingsScreen.tsx`, `SystemScreen.tsx`, `Layout.tsx`, `NotFoundScreen.tsx`, `routes.tsx`, `mocks/`, `api.ts`, `stories/`, `strata-visual.config.ts`: for the new flow. strata-react stays at 1.3.3; two gaps are worked around in the code with comments (typed writes ask for a `json`, no raw-body write), both fixed in 2.x.
+- Tests: Python 21 unit tests at 98% and 5 integration tests, on real files, real ffmpeg and a real database (strata-models is the plugin's fake); web 49 tests at 100% on every measure; 74 visual baselines rewritten (every screen changed; the greetings and log baselines are deleted).
+- `.github/workflows/unit.yml`, `integration.yml`: install ffmpeg on each OS before the Python tests (the mix tests run the real render).
+- `README.md`, `AGENTS.md`, `docs/overview.md`, `docs/deploying.md`, `deploy/app.service`: describe the mixer, ffmpeg and strata-models as run-time needs, and the shared Postgres setup.
+- Review fixes: tracks and their order are refused while a mix is being made or made; a track's file is deleted after the row's commit; a render failing for any reason leaves the mix `failed`; the worker starts with the service and re-queues analysis or a render promised but never queued (`mixes.recover`, deduped); the upload's probe runs in a thread; "Make the mix" waits for uploads in flight; the fallback page and quick start build the web app; deploy notes say strata-models must see the same paths.
+- Not yet checked on real tracks: the mix quality on music (tests use tones and the fake analysis).
+
 ## 2026-11-26
 
 **Web toolchain on Vite+ (branch `claude/project-thread-wu2cpj`)**

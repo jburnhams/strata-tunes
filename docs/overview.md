@@ -2,18 +2,19 @@
 
 ## 1. Goal
 
-Provide a clean, minimal starting point for full-stack local-first Python + React applications with the exact build, test, coverage-gate and multi-OS CI setup proven in `strata-360` and `strata-stills`.
+Turn a pile of uploaded tracks into one seamless auto-DJ mix: no silence, hand-overs on the beat where tempos allow, a crossfade where they do not. The analysis (tempo, beats, key, loudness, energy) runs in strata-models; the planning and the ffmpeg render are `strata_python.mix`, shared with any other strata app; this repo is the records, the routes and the screens. The build, test, coverage-gate and CI setup is the python-app-template one.
 
 ## 2. Architecture
 
 - **Python CLI and HTTP server (`src/app/`)**:
   Everything shared (settings files, the web server's common routes and error answers, the CLI's common commands, the database plumbing, the test fixtures and the gate) is [strata-python](https://github.com/jburnhams/strata-python); this package is the app's own declarations and logic.
-  - `cli.py`: command-line interface (`doctor`, `hello`, `messages`, `set`, `serve`, `openapi`), invoked as `uv run app` (the `app` console script from `pyproject.toml`; `./app` and `app.cmd` wrap it).
-  - `server/app.py`: FastAPI application: strata-python's health, settings, system and docs routes and error answers, the app's typed `/api/*` routes, and the built React single-page app at every other path (falling back to `server/landing.html` when `web/` has not been built yet).
-  - `settings.py`: the app's settings declared on strata-python's `Settings` (`~/.app/settings.json`, `APP_HOME` override, a choice typed as an enum in the API).
-  - `models.py`, `migrations/`, `strata-db.toml`, `db.py`: the records (one SQLAlchemy table), their Alembic revisions and where the database is (a configured URL, else SQLite in the app home).
-  - `greet.py`: the "Hello, world!" business logic: formatting, and sending, listing, paging (a cursor, ids never reused) and removing kept greetings, answered as `ApiModel`s.
-  - `system.py`: the app's own numbers on the shared System page (greetings kept, size of its home).
+  - `cli.py`: the shared commands (`doctor`, `set`, `serve`, `openapi`); the app has none of its own.
+  - `server/app.py`: FastAPI application: strata-python's health, settings, system and docs routes, the mix routes (`/api/mixes`, `/api/tracks`; an upload is the request body streamed to disk), and the built React app at every other path. The job queue and its worker start on the first request that needs them.
+  - `settings.py`: `bars` (overlap) and `target_lufs`.
+  - `models.py`, `migrations/`, `strata-db.toml`, `db.py`: `Mix` and `Track` (the analysis is one JSON column) and the queue's job table.
+  - `mixes.py`: the business logic: create, upload, order (`strata_python.mix.order_tracks`), plan (`plan_mix`), and the typed answers (`MixOut`, `TrackOut`, handovers described in words).
+  - `jobs.py`: the two queued jobs. `analyse` asks strata-models (`music_analysis`) and stores the result, or the sentence that says why the track cannot be mixed; `render` plans the mix and runs ffmpeg, reporting progress.
+  - `system.py`: the app's own numbers on the shared System page (mixes, tracks, size of its home).
 - **React frontend (`web/`)**, built on [strata-react](https://github.com/jburnhams/strata-react) (components, UX patterns, the token contract and the testing and screenshot tooling):
   - React 19, TypeScript, Vite 8, Tailwind CSS v4 with Strata's token contract (Tailwind's stock colours, sizes and radii do not compile), a palette generated from the subject (`web/src/styles/`), bundled faces.
   - React Router with real paths (`web/src/routes.tsx`, one tree shared by the app, the tests and the stories); URL state for sort and tabs. The server answers every page path with the app and a relative `<base>`, so one build works at `/` or behind a reverse proxy at `/<subpath>/` (`web.add_web` on the server, strata-react's `appBase()` and `createTypedApi` in the browser).
