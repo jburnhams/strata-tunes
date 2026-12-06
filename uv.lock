@@ -966,7 +966,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "strata-python", extras = ["db"], git = "https://github.com/jburnhams/strata-python?branch=claude%2Fproject-thread-65hs9i" },
+    { name = "strata-python", extras = ["db"], specifier = ">=0.5.4,<0.6" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 
@@ -974,7 +974,7 @@ requires-dist = [
 dev = [
     { name = "diff-cover", specifier = ">=9" },
     { name = "hypothesis", specifier = ">=6" },
-    { name = "strata-python", extras = ["dev"], git = "https://github.com/jburnhams/strata-python?branch=claude%2Fproject-thread-65hs9i" },
+    { name = "strata-python", extras = ["dev"] },
 ]
 
 [[package]]
@@ -1108,14 +1108,18 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "0.5.3"
-source = { git = "https://github.com/jburnhams/strata-python?branch=claude%2Fproject-thread-65hs9i#1c093123ef3d8df0e33c9d81ba84d1573055b8e0" }
+version = "0.5.4"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
     { name = "pydantic" },
     { name = "pytest" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5d/6a/eef4751b53a452f744842b7b744b26b7e988ce4fb5bf7ef9cf4c519e988d/strata_python-0.5.4.tar.gz", hash = "sha256:52a5fa3b2dedeed7ee7036b101ddf14d9252ed3d7b3b4401c0ac4928fe6c9867", size = 458199, upload-time = "2026-12-06T09:51:57.434Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/21/23/141172715dab5c31305348ebb69a11aad5aa77ca6425148d169282022c95/strata_python-0.5.4-py3-none-any.whl", hash = "sha256:29fe1a7dce29990f70c451338259c79d30d831c990daa1a15b48718a83da0177", size = 309773, upload-time = "2026-12-06T09:51:55.879Z" },
 ]
 
 [package.optional-dependencies]

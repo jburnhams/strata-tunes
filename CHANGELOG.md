@@ -7,7 +7,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **strata-tunes: an auto-DJ mixer (branch `claude/project-thread-65hs9i`)**
 Jonathan asked for the app to join uploaded tracks into one seamless mix: analyse tempo and loudness, order the tracks for easy mixing, render with no silences, with strata-models doing the ML and shared code in strata-python and strata-react; then for a basic form deployed on omarchy against the existing shared Postgres. The shared parts are strata-python#142 (`strata_python.mix`, `clients.models.music_analysis`, a `music-analysis` fake) and strata-models#252 (the `music-analysis` role, with `music-classic` and the learned `music-beat-this`). Correction: the template's greetings sample is gone.
 
-- `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.5.3,<0.6`, taken from the PR branch through `[tool.uv.sources]` until #142 is released; remove that block then. Package name and `app` console script are unchanged from the template.
+- `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.5.3,<0.6`, from PyPI (0.5.4 carries the mixer). Package name and `app` console script are unchanged from the template.
 - `src/app/models.py`, `migrations/20261206_ce7dcaed0cfd_mixes_and_tracks.py`: **new** tables `mixes` and `tracks` and the job table; the greetings table and its revision are removed.
 - `src/app/mixes.py`, `src/app/jobs.py`: **new**; `greet.py` removed. Upload, order, plan, render, the typed answers, and the two queued jobs.
 - `src/app/server/app.py`, `settings.py`, `system.py`, `cli.py`: the mix and track routes (upload streams the body to disk, refuses over 1 GB, empty and non-audio files with a sentence), `bars` and `target_lufs` settings, mix and track counts on System, no app commands.
