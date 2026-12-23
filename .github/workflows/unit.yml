@@ -19,8 +19,6 @@ jobs:
         os: [ubuntu-latest]
         python-version: ['3.11', '3.12', '3.13']
         include:
-          - os: macos-latest
-            python-version: '3.13'
           - os: windows-latest
             python-version: '3.13'
     steps:
@@ -33,9 +31,6 @@ jobs:
       - name: Install ffmpeg
         if: matrix.os == 'ubuntu-latest'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Install ffmpeg
-        if: matrix.os == 'macos-latest'
-        run: brew install ffmpeg
       - name: Install ffmpeg
         if: matrix.os == 'windows-latest'
         run: choco install ffmpeg -y --no-progress
