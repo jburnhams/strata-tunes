@@ -54,14 +54,14 @@
     "msw": "^3.0.11",
     "msw-storybook-addon": "3.0.3",
     "openapi-typescript": "^7.13.0",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "storybook": "^11.0.7",
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6@~6.0.2",
     "typescript7": "npm:typescript@~7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vitest": "5.1.2",
-    "vite-plus": "1.11.0"
+    "vite-plus": "1.11.1"
   },
   "msw": {
     "workerDirectory": [
@@ -73,7 +73,7 @@
       "typescript": "$typescript"
     },
     "vite-plus": "$vite-plus",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vitest": "5.1.2"
   }
 }
